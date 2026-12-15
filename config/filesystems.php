@@ -30,6 +30,14 @@ return [
 
     'disks' => [
 
+        'post_images' => [
+            'driver' => 'local',
+            'root' => env('LAM_POST_IMAGE_ROOT'),
+            'visibility' => 'public',
+            'directory_visibility' => 'public',
+            'throw' => true,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

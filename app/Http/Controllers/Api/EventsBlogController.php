@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\EventsBlog;
+use App\Services\PostImage;
 use Illuminate\Http\Request;
 
 class EventsBlogController extends Controller
@@ -50,75 +51,55 @@ class EventsBlogController extends Controller
     return response()->json($posts);
     }
 
-    /**
-     * Create a new event/blog
-     * 
-     * @param Request $request
-     * @return EventsBlog
-     */
-    public function store(Request $request) {
+    public function store(Request $request, PostImage $images)
+    {
+        return $this->savePost($request, new EventsBlog, $images);
+    }
 
-        $eventsBlog = EventsBlog::create([
-            'title' => $request->input('title'),
-            'post_type' => $request->input('post_type', null),
-            'event_date' => $request->input('event_date', null),
-            'event_time' => $request->input('event_time', null),
-            'location' => $request->input('location', null),
-            'description' => $request->input('description', null),
-            'content' => $request->input('content', null),
-            'image_path' => $request->input('image_path', null),
+    public function update(Request $request, EventsBlog $eventsBlog, PostImage $images)
+    {
+        return $this->savePost($request, $eventsBlog, $images);
+    }
 
+    private function savePost(Request $request, EventsBlog $post, PostImage $images)
+    {
+        $creating = ! $post->exists;
+        $presence = $creating ? 'required' : 'sometimes|required';
+        $fields = $request->validate([
+            'title' => $presence.'|string|max:255',
+            'post_type' => $presence.'|in:event,blog',
+            'event_date' => 'nullable|date',
+            'event_time' => 'nullable|string|max:100',
+            'location' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'content' => 'nullable|string',
+            'image_path' => 'missing',
+            'image' => 'bail|sometimes|required|file|max:5120|mimetypes:image/jpeg,image/png,image/webp|extensions:jpg,jpeg,png,webp|prohibited_if:remove_image,1',
+            'remove_image' => 'sometimes|in:0,1',
+        ], [
+            'image.max' => 'Choose an image of 5 MB or less.',
+            'image.mimetypes' => 'Choose a JPEG, PNG or WebP image.',
         ]);
 
-        return response()->json($eventsBlog, 201);
-    }  
-
-       /**
-     * Update an existing event/blog
-     * 
-     * @param Request $request
-     * @param EventsBlog $eventsBlog the event/blog to update. (route model binding)
-     * @return EventsBlog the updated event/blog as JSON response
-     */
-
-    public function update(Request $request, EventsBlog $eventsBlog) {
-
-        //Only update fields that are present in the request
-        if ($request->has('title')) {
-            $eventsBlog->title = $request->input('title');            
+        $oldPath = $post->image_path;
+        $remove = $request->boolean('remove_image');
+        $newPath = isset($fields['image']) ? $images->store($fields['image']) : null;
+        unset($fields['image'], $fields['remove_image']);
+        if ($newPath || $remove) {
+            $fields['image_path'] = $newPath;
         }
 
-        if ($request->has('post_type')) {
-            $eventsBlog->post_type = $request->input('post_type');
+        try {
+            $post->fill($fields)->saveOrFail();
+        } catch (\Throwable $e) {
+            $images->discard($newPath);
+            throw $e;
+        }
+        if ($newPath || $remove) {
+            $images->discard($oldPath);
         }
 
-        if ($request->has('event_date')) {
-            $eventsBlog->event_date = $request->input('event_date');
-        }
-
-        if ($request->has('event_time')) {
-            $eventsBlog->event_time = $request->input('event_time');
-        }
-
-        if ($request->has('location')) {
-            $eventsBlog->location = $request->input('location');
-        }
-
-        if ($request->has('description')) {
-            $eventsBlog->description = $request->input('description');
-        }
-
-        if ($request->has('content')) {
-            $eventsBlog->content = $request->input('content');
-        }
-
-        if ($request->has('image_path')) {
-        $eventsBlog->image_path = $request->input('image_path');
-        }
-
-        $eventsBlog->save();
-
-        return response()->json($eventsBlog);
+        return response()->json($post, $creating ? 201 : 200);
     }
 
      /**
