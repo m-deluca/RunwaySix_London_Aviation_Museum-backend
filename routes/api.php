@@ -12,6 +12,11 @@ use Illuminate\Support\Facades\Route;
 //     return $request->user();
 // })->middleware('auth:sanctum');
 
+Route::get('/test', function () {
+    return response()->json([
+        'status' => 'ok'
+    ]);
+});
 
 /**
  * Contact API Routes
