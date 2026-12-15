@@ -3,7 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ArtifactController;
 use App\Http\Controllers\Api\EventsBlogController;
-use App\Http\Controllers\Api\ContactController;
+// use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\RemembranceController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -12,17 +12,17 @@ use Illuminate\Support\Facades\Route;
 //     return $request->user();
 // })->middleware('auth:sanctum');
 
-Route::get('/test', function () {
-    return response()->json([
-        'status' => 'ok'
-    ]);
-});
+// Route::get('/test', function () {
+//     return response()->json([
+//         'status' => 'ok'
+//     ]);
+// });
 
 /**
  * Contact API Routes
  */
 
-Route::post('/contact', [ContactController::class, 'index']);
+// Route::post('/contact', [ContactController::class, 'index']);
 
 /**
  * Login Routes
