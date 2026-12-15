@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'contact' => [
+        'recipient' => env('CONTACT_RECIPIENT'),
+        'turnstile_secret' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
 ];
